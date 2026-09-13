@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff --staged)",
+      "Bash(git log --oneline -20)",
+      "Bash(npm run build)",
+      "Bash(npm run lint)",
+      "Read(//src/**)",
+      "Read(//docs/**)",
+      "mcp__tracker__list_issues",
+      "mcp__tracker__get_issue"
+    ],
+    "deny": [
+      "Bash(curl *)",
+      "Bash(rm *)",
+      "Read(//.env)",
+      "Read(//**/.aws/**)",
+      "Read(//**/.ssh/**)"
+    ],
+    "ask": [
+      "Bash(git push *)"
+    ]
+  }
+}
