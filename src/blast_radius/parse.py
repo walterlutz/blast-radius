@@ -87,6 +87,9 @@ def load_settings(path: str | Path) -> list[Rule]:
     return rules
 
 
+_QUOTES = ("'", '"')
+
+
 def split_entries(text: str) -> list[str]:
     """Split a rule list on commas and whitespace, but only outside parentheses.
 
@@ -96,24 +99,52 @@ def split_entries(text: str) -> list[str]:
     one separator for the whole string shatters whichever rule uses the other,
     so depth is tracked instead and a separator only splits at depth zero.
 
-    Unbalanced parentheses are left in the entry rather than repaired here, so
-    that parse_rule reports them instead of this function guessing.
+    A parenthesis inside quotes is a literal, not nesting. `Bash(printf '(')`
+    closes at its own `)`, and the rule after it stays a rule of its own. This
+    matters more than it looks: an unpaired literal `(` that counted as nesting
+    would swallow the following comma, fold the next grant into this one's
+    argument, and the folded text still parses as a single valid-looking rule.
+    The result is not a loud error but a silent clean report for a config that
+    was never fully read, which is the one failure this tool must not have.
+
+    Anything still open at the end of the string is refused rather than folded,
+    for the same reason. Callers holding a rule too strange to survive this can
+    pass a JSON array instead, which skips splitting entirely.
     """
     entries: list[str] = []
     current: list[str] = []
     depth = 0
+    quote: str | None = None
 
     for char in text:
+        if quote is not None:
+            current.append(char)
+            if char == quote:
+                quote = None
+            continue
+
+        if char in _QUOTES:
+            quote = char
+            current.append(char)
+            continue
+
         if char == "(":
             depth += 1
         elif char == ")":
-            depth = max(0, depth - 1)
+            if depth == 0:
+                raise ParseError(f"unbalanced parenthesis in rule list: {text!r}")
+            depth -= 1
         elif depth == 0 and (char == "," or char.isspace()):
             if current:
                 entries.append("".join(current).strip())
                 current = []
             continue
         current.append(char)
+
+    if quote is not None:
+        raise ParseError(f"unclosed quote in rule list: {text!r}")
+    if depth != 0:
+        raise ParseError(f"unbalanced parenthesis in rule list: {text!r}")
 
     if current:
         entries.append("".join(current).strip())

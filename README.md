@@ -148,6 +148,12 @@ than no tool.
   reaches other shell commands. Whether it reaches a `Read` or an MCP grant
   depends on harness mediation that has not been tested here, so it is not
   claimed.
+- **The `--allowed-tools` string form respects quotes, not shell escaping.**
+  A parenthesis or separator inside `'` or `"` is treated as a literal, so
+  `Bash(printf '('), Bash(node *)` is two rules. A backslash-escaped one is not
+  understood, and any list left unbalanced at the end is refused rather than
+  guessed at, because folding two rules into one would hide whatever the second
+  rule granted. Pass a JSON array for anything stranger than that.
 - **Only Claude Code's format is supported.** The `--allowedTools` path is
   generic enough to be useful elsewhere, but there are no adapters for other
   agent frameworks.
