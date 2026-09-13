@@ -1,0 +1,16 @@
+version: 2
+
+updates:
+  # The workflow actions are pinned to commit SHAs, so a new upstream release is
+  # invisible until something bumps the pin. That something is this. Dependabot
+  # rewrites both the SHA and the trailing "# vX.Y.Z" comment, so the comment
+  # cannot drift away from the SHA it documents.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One PR a week for all action bumps rather than one per action.
+    groups:
+      github-actions:
+        patterns:
+          - "*"
