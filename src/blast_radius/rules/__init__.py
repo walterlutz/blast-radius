@@ -37,5 +37,10 @@ def run_rules(rules: list[Rule]) -> list[Finding]:
     return sorted(findings, key=lambda f: f.sort_key())
 
 
-# Import for side effect: each module registers its rule class on import.
-from . import interpreters  # noqa: E402,F401  (circular by design, registry first)
+# Imported for side effect: each module registers its rule class on import.
+# The registry has to exist before these run, so the imports sit at the bottom.
+# Order here is report order, and it is alphabetical by coincidence, not design.
+from . import (  # noqa: E402, F401
+    interpreters,
+    subsumption,
+)
