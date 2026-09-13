@@ -8,6 +8,10 @@ reachable through this one entry.
 The check fires only when both halves are true, an interpreter in command
 position and an unbounded argument. `Bash(python scripts/build.py)` names one
 script and does not fire. That restraint is the point: see RATIONALE.md.
+
+A grant that a deny entry already blocks does not fire either, for the same
+reason: the deny is the fix this tool asks for, and a fix that does not clear
+the finding reads as a tool that cannot be satisfied.
 """
 
 from __future__ import annotations
@@ -16,7 +20,8 @@ import os
 import re
 import shlex
 
-from ..model import Effect, Finding, Rule, Severity
+from ..coverage import effective_allow
+from ..model import Finding, Rule, Severity
 from . import register
 
 # Each entry carries the proof that makes the finding actionable. A rule class
@@ -109,8 +114,11 @@ def _find_needs_exec(rule: Rule) -> bool:
 @register
 def interpreter_escape(rules: list[Rule]) -> list[Finding]:
     findings: list[Finding] = []
-    for rule in rules:
-        if rule.effect is not Effect.ALLOW or not rule.is_bash:
+    # effective_allow drops any grant a deny entry already blocks: denying the
+    # rule is the remediation, so reporting it afterwards would report the fix
+    # as the problem.
+    for rule in effective_allow(rules):
+        if not rule.is_bash:
             continue
 
         if rule.is_bare:

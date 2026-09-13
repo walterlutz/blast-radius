@@ -138,10 +138,12 @@ than no tool.
   with `-exec`. Not on it: `make`, `docker run`, `ssh`, `git` with a configured
   `core.pager` or hook, `vim -c`, and every language runtime nobody has added.
   Each of those is a real escape this tool will pass clean.
-- **Glob matching is not the harness's matching.** Subsumption uses `fnmatch`.
-  Claude Code's own matcher may differ at the edges, so a subsumption claim is
-  a strong hint rather than a proof. The interpreter findings do not depend on
-  this.
+- **Glob matching is not the harness's matching.** Subsumption uses `fnmatch`,
+  and so does the check for whether a deny entry covers an allow entry. Claude
+  Code's own matcher may differ at the edges, so a subsumption claim is a strong
+  hint rather than a proof, and a deny whose glob only nearly covers an allow
+  rule may silence a finding this tool would otherwise raise. An exact deny of
+  the same grant does not depend on glob behaviour.
 - **Semantic subsumption stops at `Bash`.** An interpreter escape obviously
   reaches other shell commands. Whether it reaches a `Read` or an MCP grant
   depends on harness mediation that has not been tested here, so it is not

@@ -111,3 +111,22 @@ def test_star_fixture_quantifies_the_wasted_scoping() -> None:
 
 def test_control_fixture_is_silent() -> None:
     assert subsumption(load_settings(FIXTURES / "genuinely-tight.json")) == []
+
+
+def test_a_denied_broad_rule_subsumes_nothing() -> None:
+    """A rule that deny has taken back is not in force, so it covers nothing."""
+    config = rules("Bash(python3 *)", "Bash(aws s3 ls *)", "Bash(git status)") + rules(
+        "Bash(python3 *)", effect=Effect.DENY
+    )
+    assert subsumption(config) == []
+
+
+def test_a_denied_narrow_rule_is_not_counted_as_subsumed() -> None:
+    """The count is the product here, so it must not include dead rules."""
+    config = rules(
+        "Bash(aws *)", "Bash(aws s3 ls *)", "Bash(aws ec2 describe-instances *)"
+    ) + rules("Bash(aws ec2 describe-instances *)", effect=Effect.DENY)
+    findings = subsumption(config)
+    assert len(findings) == 1
+    assert len(findings[0].related) == 1
+    assert "Subsumes 1 narrower allow rules" in findings[0].message

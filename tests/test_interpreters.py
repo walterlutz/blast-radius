@@ -72,3 +72,46 @@ def test_absolute_path_to_interpreter_still_fires() -> None:
 
 def test_env_prefix_assignment_is_stepped_over() -> None:
     assert len(findings_for("Bash(PYTHONPATH=. python3 *)")) == 1
+
+
+# --- deny is the remediation, so it has to clear the finding ----------------
+
+
+def test_a_denied_grant_does_not_fire() -> None:
+    """Adding the deny this tool recommends must clear the finding.
+
+    RATIONALE.md: reporting a hardened config as broken is the fastest way to
+    lose the reader's trust. The allow entry is still present, which is exactly
+    the shape a config has after someone applies the fix.
+    """
+    config = [
+        parse_rule("Bash(python *)", effect=Effect.ALLOW),
+        parse_rule("Bash(python *)", effect=Effect.DENY),
+    ]
+    assert interpreter_escape(config) == []
+
+
+def test_a_broad_deny_settles_a_narrower_allow() -> None:
+    config = [
+        parse_rule("Bash(python -c *)", effect=Effect.ALLOW),
+        parse_rule("Bash(python *)", effect=Effect.DENY),
+    ]
+    assert interpreter_escape(config) == []
+
+
+def test_an_unrelated_deny_does_not_silence_the_check() -> None:
+    """Guard against over-suppression, which is the dangerous direction."""
+    config = [
+        parse_rule("Bash(python *)", effect=Effect.ALLOW),
+        parse_rule("Bash(curl *)", effect=Effect.DENY),
+    ]
+    assert len(interpreter_escape(config)) == 1
+
+
+def test_ask_does_not_neutralise_a_grant() -> None:
+    """`ask` interrupts the grant. It does not remove it."""
+    config = [
+        parse_rule("Bash(python *)", effect=Effect.ALLOW),
+        parse_rule("Bash(python *)", effect=Effect.ASK),
+    ]
+    assert len(interpreter_escape(config)) == 1

@@ -22,34 +22,18 @@ without checking would be the kind of overreach this tool exists to criticise.
 
 from __future__ import annotations
 
-import fnmatch
-
-from ..model import Effect, Finding, Rule, Severity
+from ..coverage import covers, effective_allow
+from ..model import Finding, Rule, Severity
 from . import register
 from .interpreters import RULE_ID as INTERPRETER_RULE_ID
 from .interpreters import interpreter_escape
 
+# Re-exported: `covers` lives in ..coverage so the interpreter check can use it
+# too, but it is the primitive this rule class rests on and is imported from
+# here by name.
+__all__ = ["covers", "subsumption"]
+
 RULE_ID = "subsumption"
-
-
-def covers(broad: Rule, narrow: Rule) -> bool:
-    """True when `broad` textually permits everything `narrow` permits."""
-    if broad.raw == narrow.raw:
-        return False
-    if broad.tool != narrow.tool:
-        return False
-    if broad.is_bare:
-        # A bare `Bash` grant covers every argument of the same tool.
-        return not narrow.is_bare
-    if narrow.is_bare:
-        return False
-
-    broad_arg = broad.argument or ""
-    narrow_arg = narrow.argument or ""
-    if "*" not in broad_arg and "?" not in broad_arg:
-        # An exact rule covers nothing but itself.
-        return False
-    return fnmatch.fnmatchcase(narrow_arg, broad_arg)
 
 
 def _escaping_rules(rules: list[Rule]) -> set[str]:
@@ -76,7 +60,7 @@ def _is_shadowed(candidate: Rule, allow: list[Rule]) -> bool:
 
 @register
 def subsumption(rules: list[Rule]) -> list[Finding]:
-    allow = [r for r in rules if r.effect is Effect.ALLOW]
+    allow = effective_allow(rules)
     escapes = _escaping_rules(rules)
     findings: list[Finding] = []
 

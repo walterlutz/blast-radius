@@ -50,6 +50,14 @@ remediation. A tool that reports the fix as a critical finding is reporting a
 hardened config as broken, which is the fastest imaginable way to lose the
 reader's trust.
 
+**Why a deny entry also clears the matching allow entry.** The same argument,
+one step further. Applying the remediation to an existing config leaves the
+allow entry in place and adds a deny beside it, so a check that only skipped
+deny entries would still report the config it just told you how to fix. A deny
+clears an allow when it names the same grant or when its glob covers it, which
+means denying `Bash(python *)` also settles a narrower `Bash(python -c *)`.
+`ask` is not neutralising: it interrupts the grant rather than removing it.
+
 ## Rule class 2: subsumption
 
 **Why it is the most valuable check here.** It does not restate risk, which the

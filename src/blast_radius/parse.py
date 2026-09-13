@@ -87,12 +87,44 @@ def load_settings(path: str | Path) -> list[Rule]:
     return rules
 
 
+def split_entries(text: str) -> list[str]:
+    """Split a rule list on commas and whitespace, but only outside parentheses.
+
+    Both separators are in use in the wild, and both also occur inside a rule's
+    argument: `Bash(git add -A)` contains spaces and
+    `Bash(aws ec2 describe-instances --filters a,b)` contains a comma. Choosing
+    one separator for the whole string shatters whichever rule uses the other,
+    so depth is tracked instead and a separator only splits at depth zero.
+
+    Unbalanced parentheses are left in the entry rather than repaired here, so
+    that parse_rule reports them instead of this function guessing.
+    """
+    entries: list[str] = []
+    current: list[str] = []
+    depth = 0
+
+    for char in text:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        elif depth == 0 and (char == "," or char.isspace()):
+            if current:
+                entries.append("".join(current).strip())
+                current = []
+            continue
+        current.append(char)
+
+    if current:
+        entries.append("".join(current).strip())
+    return [entry for entry in entries if entry]
+
+
 def load_allowed_tools(spec: str, source: str = "--allowedTools") -> list[Rule]:
     """Load rules from an --allowedTools style list.
 
-    Accepts a JSON array or a comma/whitespace separated string. Splitting is
-    comma-first so that `Bash(git add -A)` survives: its argument contains
-    spaces but no comma.
+    Accepts a JSON array, or a comma or whitespace separated string. See
+    split_entries for why the separator cannot be chosen up front.
     """
     text = spec.strip()
     if not text:
@@ -104,9 +136,7 @@ def load_allowed_tools(spec: str, source: str = "--allowedTools") -> list[Rule]:
         except json.JSONDecodeError as exc:
             raise ParseError(f"{source}: looks like JSON but does not parse: {exc}") from None
         entries = _require_list_of_str(data, source)
-    elif "," in text:
-        entries = [part for part in (p.strip() for p in text.split(",")) if part]
     else:
-        entries = [part for part in (p.strip() for p in text.split()) if part]
+        entries = split_entries(text)
 
     return parse_rules(entries, effect=Effect.ALLOW, source=source)
