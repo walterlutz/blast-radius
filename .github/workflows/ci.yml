@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Lint
+        run: |
+          ruff check src tests
+          ruff format --check src tests
+
+      - name: Test
+        run: pytest -q
+
+      - name: Star fixture must be caught (exit 1)
+        run: |
+          if blast-radius check tests/fixtures/careful-looking.json; then
+            echo "::error::careful-looking.json produced no findings; the rules regressed"
+            exit 1
+          fi
+
+      - name: Control fixture must stay silent (exit 0)
+        run: blast-radius check tests/fixtures/genuinely-tight.json
+
+      - name: Unreadable input must exit 2, not 1
+        run: |
+          set +e
+          blast-radius check tests/fixtures/no-such-file.json
+          code=$?
+          set -e
+          if [ "$code" -ne 2 ]; then
+            echo "::error::expected exit 2 for unreadable input, got $code"
+            exit 1
+          fi
