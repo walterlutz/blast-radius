@@ -35,3 +35,7 @@ def run_rules(rules: list[Rule]) -> list[Finding]:
     for rule_class in _REGISTRY:
         findings.extend(rule_class(rules))
     return sorted(findings, key=lambda f: f.sort_key())
+
+
+# Import for side effect: each module registers its rule class on import.
+from . import interpreters  # noqa: E402,F401  (circular by design, registry first)

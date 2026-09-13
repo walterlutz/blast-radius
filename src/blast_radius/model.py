@@ -21,6 +21,11 @@ class Severity(enum.IntEnum):
     def __str__(self) -> str:
         return self.name
 
+    def __format__(self, spec: str) -> str:
+        # IntEnum would otherwise format as the integer, so f"{sev:8}" renders
+        # "30" instead of "CRITICAL". Report alignment depends on this.
+        return format(str(self), spec)
+
     @classmethod
     def parse(cls, raw: str) -> Severity:
         try:
